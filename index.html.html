@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MyThings BI · Customer Experience Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08090d;
+  --bg2:#0e1018;
+  --bg3:#13151f;
+  --card:#161924;
+  --card2:#1c1f2e;
+  --border:#ffffff12;
+  --border2:#ffffff22;
+  --text:#f0f0f5;
+  --muted:#7a7d90;
+  --faint:#3a3d50;
+  --accent:#e8ff47;
+  --accent2:#47ffd4;
+  --accent3:#ff6b6b;
+  --accent4:#b47fff;
+  --ff-display:'Bebas Neue',sans-serif;
+  --ff-body:'DM Sans',sans-serif;
+  --ff-mono:'DM Mono',monospace;
+}
+
+html{scroll-behavior:smooth}
+body{font-family:var(--ff-body);background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6;cursor:none}
+
+/* Custom cursor */
+.cursor{position:fixed;width:10px;height:10px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .15s,height .15s,background .15s;mix-blend-mode:difference}
+.cursor-ring{position:fixed;width:38px;height:38px;border-radius:50%;border:1px solid var(--accent);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .08s linear,width .2s,height .2s,opacity .2s;opacity:0.5}
+
+/* Grid bg */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+}
+
+/* Glow blobs */
+.blob{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:.35}
+.blob-1{width:500px;height:500px;background:#e8ff4722;top:-150px;left:-100px}
+.blob-2{width:400px;height:400px;background:#47ffd422;bottom:-100px;right:-100px}
+.blob-3{width:300px;height:300px;background:#b47fff22;top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem 2.5rem;
+  background:rgba(8,9,13,.85);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{font-family:var(--ff-display);font-size:1.6rem;letter-spacing:.05em;color:var(--accent);line-height:1}
+.nav-logo span{color:var(--text);opacity:.4;font-size:1rem;font-family:var(--ff-mono);letter-spacing:.1em;margin-left:8px;vertical-align:middle}
+.nav-links{display:flex;gap:2rem;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.82rem;font-family:var(--ff-mono);letter-spacing:.08em;text-transform:uppercase;transition:color .2s}
+.nav-links a:hover{color:var(--accent)}
+.nav-pill{
+  font-family:var(--ff-mono);font-size:.75rem;letter-spacing:.08em;
+  padding:.45rem 1.1rem;border:1px solid var(--accent);color:var(--accent);
+  border-radius:2px;text-transform:uppercase;cursor:pointer;
+  background:transparent;transition:all .2s;text-decoration:none;
+}
+.nav-pill:hover{background:var(--accent);color:var(--bg)}
+
+/* HERO */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;display:flex;align-items:center;
+  padding:7rem 2.5rem 4rem;
+}
+.hero-inner{max-width:1200px;width:100%}
+.hero-eyebrow{
+  font-family:var(--ff-mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent);border:1px solid var(--accent);display:inline-block;
+  padding:.35rem .9rem;border-radius:2px;margin-bottom:2rem;
+  animation:fadeUp .6s ease both;
+}
+.hero h1{
+  font-family:var(--ff-display);
+  font-size:clamp(4rem,10vw,9rem);
+  line-height:.95;letter-spacing:.02em;
+  margin-bottom:1.5rem;
+  animation:fadeUp .7s .1s ease both;
+}
+.hero h1 .line2{
+  display:block;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero h1 .line3{color:var(--faint)}
+.hero-desc{
+  font-size:1.05rem;color:var(--muted);max-width:600px;
+  line-height:1.8;margin-bottom:2.5rem;
+  animation:fadeUp .7s .2s ease both;
+}
+.hero-stats{
+  display:flex;gap:2.5rem;flex-wrap:wrap;
+  animation:fadeUp .7s .3s ease both;
+  border-top:1px solid var(--border);padding-top:2rem;margin-top:1rem;
+}
+.hero-stat-label{font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.hero-stat-val{font-family:var(--ff-display);font-size:2.5rem;color:var(--accent);letter-spacing:.02em}
+
+/* SECTIONS */
+section{position:relative;z-index:1;padding:5rem 2.5rem}
+.section-label{
+  font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent2);margin-bottom:1rem;display:flex;align-items:center;gap:.7rem;
+}
+.section-label::before{content:'';width:30px;height:1px;background:var(--accent2)}
+.section-title{font-family:var(--ff-display);font-size:clamp(2rem,5vw,4rem);letter-spacing:.03em;margin-bottom:.75rem;line-height:1}
+.section-sub{font-size:.95rem;color:var(--muted);max-width:600px;line-height:1.8}
+
+/* ABOUT */
+.about-section{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin-top:3rem}
+.about-block{}
+.about-block h3{font-family:var(--ff-display);font-size:1.5rem;letter-spacing:.05em;color:var(--text);margin-bottom:1rem}
+.about-block p{font-size:.9rem;color:var(--muted);line-height:1.85;margin-bottom:.75rem}
+.kpi-tags{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.25rem}
+.kpi-tag{
+  font-family:var(--ff-mono);font-size:.7rem;letter-spacing:.06em;
+  border:1px solid var(--border2);color:var(--muted);
+  padding:.3rem .8rem;border-radius:2px;transition:all .2s;
+}
+.kpi-tag:hover{border-color:var(--accent2);color:var(--accent2)}
+.timeline{margin-top:1.5rem;position:relative;padding-left:1.5rem}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--accent),var(--accent2))}
+.tl-item{margin-bottom:1.25rem;position:relative}
+.tl-item::before{content:'';position:absolute;left:-1.9rem;top:.35rem;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.tl-title{font-family:var(--ff-mono);font-size:.75rem;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+.tl-text{font-size:.85rem;color:var(--muted);margin-top:.2rem}
+.team-cards{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem}
+.team-card{
+  background:var(--card);border:1px solid var(--border);border-radius:4px;
+  padding:1.25rem 1.5rem;flex:1;min-width:180px;position:relative;overflow:hidden;
+  transition:border-color .2s,transform .2s;
+}
+.team-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.team-card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.team-initial{font-family:var(--ff-display);font-size:2.5rem;color:var(--accent);opacity:.25;position:absolute;right:1rem;bottom:-.3rem;letter-spacing:.05em}
+.team-name{font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:.2rem}
+.team-role{font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+
+/* UPLOAD */
+.upload-section{background:var(--bg3)}
+.upload-zone{
+  border:1px dashed var(--border2);border-radius:4px;padding:3rem 2rem;
+  text-align:center;cursor:pointer;transition:border-color .3s,background .3s;
+  margin-top:2rem;position:relative;overflow:hidden;
+}
+.upload-zone::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(232,255,71,.04) 0%,transparent 70%);
+  pointer-events:none;
+}
+.upload-zone:hover{border-color:var(--accent);background:rgba(232,255,71,.02)}
+.upload-icon{font-size:2.5rem;margin-bottom:1rem;display:block;filter:grayscale(1);transition:filter .3s}
+.upload-zone:hover .upload-icon{filter:none}
+.upload-zone h3{font-family:var(--ff-display);font-size:1.8rem;letter-spacing:.05em;margin-bottom:.5rem}
+.upload-zone p{font-size:.85rem;color:var(--muted);margin-bottom:1.25rem}
+.upload-zone input{display:none}
+.upload-btn-inner{
+  display:inline-block;font-family:var(--ff-mono);font-size:.75rem;letter-spacing:.1em;
+  text-transform:uppercase;padding:.6rem 1.5rem;border:1px solid var(--accent);
+  color:var(--accent);border-radius:2px;cursor:pointer;transition:all .2s;
+}
+.upload-btn-inner:hover{background:var(--accent);color:var(--bg)}
+.upload-status{
+  margin-top:1rem;font-family:var(--ff-mono);font-size:.75rem;
+  letter-spacing:.08em;color:var(--accent2);text-align:center;min-height:1.2rem;
+}
+.col-hint{
+  margin-top:.75rem;font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.05em;
+  color:var(--faint);text-align:center;line-height:1.8;
+}
+
+/* DASHBOARD */
+.dash-section{background:var(--bg2)}
+
+/* Filters */
+.filters{
+  display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;
+  padding:1.5rem;background:var(--card);border:1px solid var(--border);
+  border-radius:4px;margin-bottom:2rem;
+}
+.filter-group{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:150px}
+.filter-group label{font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.filter-group select{
+  background:var(--bg);border:1px solid var(--border2);color:var(--text);
+  padding:.6rem .9rem;border-radius:2px;font-size:.85rem;font-family:var(--ff-body);
+  cursor:pointer;transition:border-color .2s;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%237a7d90' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right .8rem center;padding-right:2rem;
+}
+.filter-group select:focus{outline:none;border-color:var(--accent)}
+.filter-group select option{background:var(--bg2)}
+
+/* KPI grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:2rem}
+.kpi-card{background:var(--card);padding:1.5rem;position:relative;overflow:hidden;transition:background .2s}
+.kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .3s;transform-origin:left}
+.kpi-card:hover{background:var(--card2)}
+.kpi-card:hover::after{transform:scaleX(1)}
+.kpi-label{font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.kpi-val{font-family:var(--ff-display);font-size:2.2rem;letter-spacing:.02em;line-height:1;color:var(--text)}
+.kpi-val.accent{color:var(--accent)}
+.kpi-val.accent2{color:var(--accent2)}
+.kpi-val.accent3{color:var(--accent3)}
+.kpi-val.accent4{color:var(--accent4)}
+
+/* Charts */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:2rem}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1.5rem;position:relative;overflow:hidden;transition:border-color .2s}
+.chart-card:hover{border-color:var(--border2)}
+.chart-card-title{font-family:var(--ff-display);font-size:1.1rem;letter-spacing:.04em;color:var(--text);margin-bottom:.25rem}
+.chart-card-sub{font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-bottom:1.25rem}
+.chart-wrap{position:relative;width:100%;height:210px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:.75rem;font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.06em;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.leg-sq{width:8px;height:8px;border-radius:1px;flex-shrink:0}
+
+/* Insights */
+.insights-section{background:var(--bg3);border-top:1px solid var(--border)}
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;margin-top:2rem}
+.insight-card{border-radius:4px;padding:1.5rem;position:relative;overflow:hidden;border:1px solid transparent}
+.insight-card.strength{background:rgba(71,255,212,.06);border-color:rgba(71,255,212,.15)}
+.insight-card.weakness{background:rgba(255,107,107,.06);border-color:rgba(255,107,107,.15)}
+.insight-card.opportunity{background:rgba(232,255,71,.06);border-color:rgba(232,255,71,.15)}
+.insight-type{font-family:var(--ff-mono);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;margin-bottom:.6rem}
+.strength .insight-type{color:var(--accent2)}
+.weakness .insight-type{color:var(--accent3)}
+.opportunity .insight-type{color:var(--accent)}
+.insight-text{font-size:.88rem;line-height:1.75}
+.strength .insight-text{color:rgba(71,255,212,.8)}
+.weakness .insight-text{color:rgba(255,107,107,.8)}
+.opportunity .insight-text{color:rgba(232,255,71,.7)}
+.insight-num{font-family:var(--ff-display);font-size:3rem;opacity:.08;position:absolute;right:1rem;bottom:-.5rem;letter-spacing:.05em}
+
+/* Empty state */
+.empty{text-align:center;padding:4rem;color:var(--faint);font-family:var(--ff-mono);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}
+
+/* Footer */
+footer{
+  position:relative;z-index:1;
+  background:var(--bg);border-top:1px solid var(--border);
+  padding:2rem 2.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+}
+.footer-logo{font-family:var(--ff-display);font-size:1.2rem;letter-spacing:.05em;color:var(--accent)}
+.footer-text{font-family:var(--ff-mono);font-size:.68rem;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+
+/* Divider */
+.divider{border:none;height:1px;background:var(--border);margin:0}
+
+/* Responsive */
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem}
+  .nav-links{display:none}
+  section{padding:3.5rem 1.5rem}
+  .hero{padding:6rem 1.5rem 3rem}
+  .about-grid{grid-template-columns:1fr}
+  footer{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">MyThings <span>BI · 2026</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#upload">Upload Data</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#insights">Insights</a></li>
+  </ul>
+  <a href="#upload" class="nav-pill">Load Data ↓</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Business Intelligence · Customer Experience Analytics</div>
+    <h1>
+      CUSTOMER<br>
+      <span class="line2">INTELLIGENCE</span><br>
+      <span class="line3">PLATFORM</span>
+    </h1>
+    <p class="hero-desc">
+      A Business Intelligence dashboard built to monitor customer service KPIs
+      for <strong style="color:var(--text)">MyThings Jordan</strong> — transforming raw operational data
+      into decisions that improve customer experience.
+    </p>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-label">KPIs Tracked</div>
+        <div class="hero-stat-val">7</div>
+      </div>
+      <div>
+        <div class="hero-stat-label">Chart Types</div>
+        <div class="hero-stat-val">6</div>
+      </div>
+      <div>
+        <div class="hero-stat-label">Filters</div>
+        <div class="hero-stat-val">3</div>
+      </div>
+      <div>
+        <div class="hero-stat-label">AI Insights</div>
+        <div class="hero-stat-val">Auto</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ABOUT -->
+<section class="about-section" id="about">
+  <div class="section-label">Project Overview</div>
+  <h2 class="section-title">IMPROVING CUSTOMER<br>EXPERIENCE WITH BI</h2>
+  <p class="section-sub">A Bachelor's degree project applying Business Intelligence to a real Jordanian e-food platform.</p>
+
+  <div class="about-grid reveal">
+    <div class="about-block">
+      <h3>BACKGROUND</h3>
+      <p>The rapid growth of digital platforms and e-commerce has significantly increased the importance of data in improving operational performance and customer experience. E-Food platforms rely heavily on customer service operations, order management, and real-time support to ensure customer satisfaction.</p>
+      <p><strong style="color:var(--text)">MyThings</strong> is a Jordanian E-Food platform providing customers with the ability to order food online. As users and orders increase, managing customer interactions and service performance becomes more complex.</p>
+      <p>Business Intelligence tools play a crucial role in transforming raw operational data into meaningful insights — enabling real-time monitoring of KPIs that directly reflect service quality.</p>
+      <div class="kpi-tags">
+        <span class="kpi-tag">CSAT</span>
+        <span class="kpi-tag">DSAT</span>
+        <span class="kpi-tag">AHT</span>
+        <span class="kpi-tag">ART</span>
+        <span class="kpi-tag">FRT</span>
+        <span class="kpi-tag">FCR</span>
+        <span class="kpi-tag">Solve Rate</span>
+      </div>
+
+      <div style="margin-top:2rem">
+        <h3>OBJECTIVES</h3>
+        <div class="timeline" style="margin-top:1rem">
+          <div class="tl-item"><div class="tl-title">Data Collection</div><div class="tl-text">Collect and organize operational data related to customer service performance.</div></div>
+          <div class="tl-item"><div class="tl-title">KPI Analysis</div><div class="tl-text">Analyze CSAT, DSAT, AHT, ART, FRT, FCR, and Solve Rate indicators.</div></div>
+          <div class="tl-item"><div class="tl-title">Dashboard Development</div><div class="tl-text">Develop interactive dashboards using Business Intelligence tools.</div></div>
+          <div class="tl-item"><div class="tl-title">Trend Identification</div><div class="tl-text">Identify performance trends and improvement opportunities from real data.</div></div>
+          <div class="tl-item"><div class="tl-title">Decision Support</div><div class="tl-text">Demonstrate how BI can enhance customer experience management.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="about-block">
+      <h3>PROBLEM STATEMENT</h3>
+      <p>Customer service operations in many E-Food platforms often rely on scattered data sources and manual reporting processes. This makes it difficult for managers to quickly identify performance issues, track key metrics, and make timely decisions.</p>
+      <p>Without proper Business Intelligence dashboards, monitoring important KPIs such as CSAT, AHT, and FCR becomes inefficient and time-consuming. This lack of visibility may negatively impact customer experience, operational efficiency, and service quality.</p>
+      <p>There is a need for an integrated BI solution that can centralize data and present it in interactive dashboards to help management monitor performance and improve customer service outcomes.</p>
+
+      <div style="margin-top:2rem">
+        <h3>TOOLS &amp; METHODOLOGY</h3>
+        <div class="timeline" style="margin-top:1rem">
+          <div class="tl-item"><div class="tl-title" style="color:var(--accent2)">Power BI</div><div class="tl-text">Creating interactive dashboards, data visualization, KPI monitoring.</div></div>
+          <div class="tl-item"><div class="tl-title" style="color:var(--accent2)">Python</div><div class="tl-text">Data cleaning, analysis, and transformation via Google Colab.</div></div>
+          <div class="tl-item"><div class="tl-title" style="color:var(--accent2)">Google Sheets</div><div class="tl-text">Data storage, organization, and collaboration.</div></div>
+          <div class="tl-item"><div class="tl-title" style="color:var(--accent2)">This Dashboard</div><div class="tl-text">Browser-based BI tool with Excel upload, live charts, and AI insights.</div></div>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem">
+        <h3>THE TEAM</h3>
+        <div class="team-cards">
+          <div class="team-card"><div class="team-name">Yasser Ashour</div><div class="team-role">Student · 202210754</div><div class="team-initial">YA</div></div>
+          <div class="team-card"><div class="team-name">Wahbe Ismail</div><div class="team-role">Student · 202120153</div><div class="team-initial">WI</div></div>
+          <div class="team-card"><div class="team-name">Abdelaziz Mohammad</div><div class="team-role">Supervisor</div><div class="team-initial">AM</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- UPLOAD -->
+<section class="upload-section" id="upload">
+  <div class="section-label">Data Input</div>
+  <h2 class="section-title">LOAD YOUR DATA</h2>
+  <p class="section-sub">Upload your Excel or CSV file to populate all charts and KPIs with real data from MyThings operations.</p>
+
+  <label class="upload-zone reveal" for="excel-input">
+    <span class="upload-icon">⬡</span>
+    <h3>DROP EXCEL FILE HERE</h3>
+    <p>.xlsx, .xls, or .csv · Click to browse</p>
+    <input type="file" id="excel-input" accept=".xlsx,.xls,.csv"/>
+    <span class="upload-btn-inner">Choose File</span>
+  </label>
+  <div class="upload-status" id="upload-status"></div>
+  <div class="col-hint" id="col-hint">
+    Expected columns: Customer_Name · City · Location_Detail · Restaurant_Name · Order_Value_JOD · CSAT_Score · FRT_minutes · AHT_minutes · FCR_Achieved · DSAT_Flag · Timestamp
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- DASHBOARD -->
+<section class="dash-section" id="dashboard">
+  <div class="section-label">Live Metrics</div>
+  <h2 class="section-title">PERFORMANCE DASHBOARD</h2>
+  <p class="section-sub">Filter by city, month, or date range. All charts update instantly.</p>
+
+  <div style="margin-top:2rem">
+    <div class="filters reveal">
+      <div class="filter-group">
+        <label>City</label>
+        <select id="f-city"><option value="all">All Cities</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Restaurant</label>
+        <select id="f-restaurant"><option value="all">All Restaurants</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Location Detail</label>
+        <select id="f-location"><option value="all">All Locations</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Month</label>
+        <select id="f-month">
+          <option value="all">All Months</option>
+          <option value="1">January</option><option value="2">February</option>
+          <option value="3">March</option><option value="4">April</option>
+          <option value="5">May</option><option value="6">June</option>
+          <option value="7">July</option><option value="8">August</option>
+          <option value="9">September</option><option value="10">October</option>
+          <option value="11">November</option><option value="12">December</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Date Range</label>
+        <select id="f-range">
+          <option value="all">All Time</option>
+          <option value="7">Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kpi-grid reveal" id="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-val accent">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Revenue (JOD)</div><div class="kpi-val">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg CSAT</div><div class="kpi-val accent2">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg FRT (min)</div><div class="kpi-val">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg AHT (min)</div><div class="kpi-val">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">FCR Rate</div><div class="kpi-val accent2">—</div></div>
+      <div class="kpi-card"><div class="kpi-label">DSAT Rate</div><div class="kpi-val accent3">—</div></div>
+    </div>
+
+    <div class="charts-grid reveal">
+      <div class="chart-card">
+        <div class="chart-card-title">CSAT Distribution</div>
+        <div class="chart-card-sub">Customer satisfaction scores 1–5</div>
+        <div class="chart-wrap"><canvas id="c-csat" role="img" aria-label="Bar chart of CSAT score distribution">CSAT score distribution.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">First Contact Resolution</div>
+        <div class="chart-card-sub">Resolved vs not resolved on first contact</div>
+        <div class="chart-wrap"><canvas id="c-fcr" role="img" aria-label="Pie chart of FCR">FCR resolved vs unresolved.</canvas></div>
+        <div class="legend" id="fcr-legend"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Revenue by City</div>
+        <div class="chart-card-sub">Total order value in JOD per city</div>
+        <div class="chart-wrap"><canvas id="c-city" role="img" aria-label="Bar chart of revenue by city">Revenue per city.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">FRT Trend</div>
+        <div class="chart-card-sub">First response time across first 60 orders</div>
+        <div class="chart-wrap"><canvas id="c-frt" role="img" aria-label="Line chart of FRT trend">FRT trend.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">AHT Trend</div>
+        <div class="chart-card-sub">Average handling time across first 60 orders</div>
+        <div class="chart-wrap"><canvas id="c-aht" role="img" aria-label="Line chart of AHT trend">AHT trend.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Monthly Orders</div>
+        <div class="chart-card-sub">Order volume by month</div>
+        <div class="chart-wrap"><canvas id="c-monthly" role="img" aria-label="Bar chart of monthly orders">Monthly orders.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Orders by Location</div>
+        <div class="chart-card-sub">Order count per location detail</div>
+        <div class="chart-wrap" id="c-location-wrap"><canvas id="c-location" role="img" aria-label="Horizontal bar chart of orders by location">Orders by location detail.</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">Top Restaurants</div>
+        <div class="chart-card-sub">Order count per restaurant name</div>
+        <div class="chart-wrap" id="c-restaurant-wrap"><canvas id="c-restaurant" role="img" aria-label="Bar chart of top restaurants by order count">Top restaurants by orders.</canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- INSIGHTS -->
+<section class="insights-section" id="insights">
+  <div class="section-label">AI Analysis</div>
+  <h2 class="section-title">GENERATED INSIGHTS</h2>
+  <p class="section-sub">Automatically derived from your uploaded data. Strengths, weaknesses, and opportunities.</p>
+  <div class="insights-grid reveal" id="insight-grid">
+    <div class="empty">Upload data to generate insights</div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MyThings BI</div>
+  <div class="footer-text">Business Intelligence · Bachelor's Project · 2026</div>
+  <div class="footer-text">Yasser Ashour · Wahbe Ismail · Supervisor: Abdelaziz Mohammad</div>
+</footer>
+
+<script>
+// Cursor
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)})();
+
+// Reveal on scroll
+const revealEls=document.querySelectorAll('.reveal');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:.1});
+revealEls.forEach(el=>obs.observe(el));
+
+// Data
+let fullData=[],filteredData=[],charts={};
+
+const C={
+  yellow:'#e8ff47', cyan:'#47ffd4', red:'#ff6b6b',
+  purple:'#b47fff', blue:'#6bb5ff', orange:'#ffaa47',
+  grid:'rgba(255,255,255,0.06)', tick:'#7a7d90'
+};
+
+// File upload
+document.getElementById('excel-input').addEventListener('change',function(e){
+  const file=e.target.files[0];if(!file)return;
+  document.getElementById('upload-status').textContent='Reading '+file.name+'...';
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      let raw=[];
+      if(file.name.endsWith('.csv')){
+        const lines=ev.target.result.split('\n');
+        const hdrs=lines[0].split(',').map(h=>h.trim().replace(/"/g,''));
+        for(let i=1;i<lines.length;i++){
+          if(!lines[i].trim())continue;
+          const vals=lines[i].split(',').map(v=>v.trim().replace(/"/g,''));
+          const row={};hdrs.forEach((h,j)=>row[h]=vals[j]);raw.push(row);
+        }
+      }else{
+        const wb=XLSX.read(ev.target.result,{type:'binary'});
+        raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      }
+      fullData=raw.map(r=>({
+        Customer_Name:r.Customer_Name||r['Customer Name']||'Unknown',
+        City:r.City||'Unknown',
+        Location_Detail:r.Location_Detail||r['Location Detail']||r.Location||'Unknown',
+        Restaurant_Name:r.Restaurant_Name||r['Restaurant Name']||r.Restaurant||'Unknown',
+        Order_Value_JOD:parseFloat(r.Order_Value_JOD||r['Order Value JOD']||0),
+        CSAT_Score:parseInt(r.CSAT_Score||r['CSAT Score']||3),
+        FRT_minutes:parseFloat(r.FRT_minutes||r['FRT minutes']||0),
+        AHT_minutes:parseFloat(r.AHT_minutes||r['AHT minutes']||0),
+        FCR_Achieved:r.FCR_Achieved||r['FCR Achieved']||'No',
+        DSAT_Flag:parseInt(r.DSAT_Flag||r['DSAT Flag']||0),
+        Timestamp:r.Timestamp||r.Date||new Date().toISOString()
+      }));
+      document.getElementById('upload-status').textContent='✓ Loaded '+fullData.length+' records from '+file.name;
+      document.getElementById('col-hint').style.display='none';
+      populateCities();populateRestaurants();populateLocations();filteredData=[...fullData];renderAll();
+    }catch(err){
+      document.getElementById('upload-status').textContent='Error reading file. Check column names.';
+    }
+  };
+  if(file.name.endsWith('.csv'))reader.readAsText(file);else reader.readAsBinaryString(file);
+});
+
+function populateCities(){
+  const sel=document.getElementById('f-city');
+  sel.innerHTML='<option value="all">All Cities</option>';
+  [...new Set(fullData.map(d=>d.City))].forEach(c=>{
+    const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);
+  });
+}
+
+function populateRestaurants(){
+  const sel=document.getElementById('f-restaurant');
+  sel.innerHTML='<option value="all">All Restaurants</option>';
+  [...new Set(fullData.map(d=>d.Restaurant_Name))].sort().forEach(r=>{
+    const o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o);
+  });
+}
+
+function populateLocations(){
+  const sel=document.getElementById('f-location');
+  sel.innerHTML='<option value="all">All Locations</option>';
+  [...new Set(fullData.map(d=>d.Location_Detail))].sort().forEach(l=>{
+    const o=document.createElement('option');o.value=l;o.textContent=l;sel.appendChild(o);
+  });
+}
+
+['f-city','f-month','f-range','f-restaurant','f-location'].forEach(id=>{
+  document.getElementById(id).addEventListener('change',applyFilters);
+});
+
+function applyFilters(){
+  const city=document.getElementById('f-city').value;
+  const month=document.getElementById('f-month').value;
+  const range=document.getElementById('f-range').value;
+  const restaurant=document.getElementById('f-restaurant').value;
+  const location=document.getElementById('f-location').value;
+  filteredData=fullData.filter(d=>{
+    const dt=new Date(d.Timestamp);
+    if(city!=='all'&&d.City!==city)return false;
+    if(month!=='all'&&(dt.getMonth()+1)!==parseInt(month))return false;
+    if(range!=='all'){const cutoff=new Date(Date.now()-parseInt(range)*864e5);if(dt<cutoff)return false;}
+    if(restaurant!=='all'&&d.Restaurant_Name!==restaurant)return false;
+    if(location!=='all'&&d.Location_Detail!==location)return false;
+    return true;
+  });
+  renderAll();
+}
+
+function avg(arr,key){return arr.length?arr.reduce((s,d)=>s+(+d[key]),0)/arr.length:0;}
+
+function renderKPIs(){
+  const d=filteredData;if(!d.length)return;
+  const totalRev=d.reduce((s,r)=>s+r.Order_Value_JOD,0);
+  const avgCsat=avg(d,'CSAT_Score');
+  const avgFrt=avg(d,'FRT_minutes');
+  const avgAht=avg(d,'AHT_minutes');
+  const fcrPct=d.filter(r=>r.FCR_Achieved==='Yes').length/d.length*100;
+  const dsatPct=d.filter(r=>r.DSAT_Flag===1).length/d.length*100;
+  const vals=[
+    ['Total Orders',d.length,'accent'],
+    ['Revenue (JOD)',totalRev.toFixed(0),''],
+    ['Avg CSAT',avgCsat.toFixed(2)+' /5','accent2'],
+    ['Avg FRT (min)',avgFrt.toFixed(1),''],
+    ['Avg AHT (min)',avgAht.toFixed(1),''],
+    ['FCR Rate',fcrPct.toFixed(1)+'%','accent2'],
+    ['DSAT Rate',dsatPct.toFixed(1)+'%','accent3'],
+  ];
+  document.getElementById('kpi-grid').innerHTML=vals.map(([l,v,cls])=>
+    `<div class="kpi-card"><div class="kpi-label">${l}</div><div class="kpi-val${cls?' '+cls:''}">${v}</div></div>`
+  ).join('');
+}
+
+function mk(id,cfg){
+  if(charts[id])charts[id].destroy();
+  const ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx,cfg);
+}
+
+function baseScales(xLabel,yLabel){
+  return{
+    y:{beginAtZero:true,ticks:{color:C.tick,font:{family:'DM Mono',size:10}},grid:{color:C.grid},title:yLabel?{display:true,text:yLabel,color:C.tick,font:{family:'DM Mono',size:9}}:{}},
+    x:{ticks:{color:C.tick,font:{family:'DM Mono',size:10},autoSkip:false,maxRotation:35},grid:{display:false},title:xLabel?{display:true,text:xLabel,color:C.tick,font:{family:'DM Mono',size:9}}:{}}
+  };
+}
+
+function renderCharts(){
+  const d=filteredData;if(!d.length)return;
+
+  // CSAT bar
+  const csatCounts=[1,2,3,4,5].map(n=>d.filter(r=>r.CSAT_Score===n).length);
+  mk('c-csat',{type:'bar',data:{
+    labels:['Score 1','Score 2','Score 3','Score 4','Score 5'],
+    datasets:[{label:'Count',data:csatCounts,
+      backgroundColor:['#ff6b6b','#ffaa47','#7a7d90','#47ffd4','#e8ff47'],
+      borderWidth:0,borderRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:baseScales('CSAT Score','Responses')}});
+
+  // FCR pie
+  const fcrY=d.filter(r=>r.FCR_Achieved==='Yes').length;
+  const fcrN=d.length-fcrY;
+  mk('c-fcr',{type:'pie',data:{
+    labels:['Resolved','Not Resolved'],
+    datasets:[{data:[fcrY,fcrN],backgroundColor:[C.cyan,C.red],borderWidth:3,borderColor:'#0e1018',hoverOffset:6}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  document.getElementById('fcr-legend').innerHTML=
+    `<span><span class="leg-sq" style="background:${C.cyan}"></span>Resolved (${fcrY})</span>`+
+    `<span><span class="leg-sq" style="background:${C.red}"></span>Not Resolved (${fcrN})</span>`;
+
+  // City bar (horizontal)
+  const cityMap={};d.forEach(r=>{cityMap[r.City]=(cityMap[r.City]||0)+r.Order_Value_JOD;});
+  const sorted=Object.entries(cityMap).sort((a,b)=>b[1]-a[1]);
+  const cityH=Math.max(180,sorted.length*40+60);
+  document.getElementById('c-city').parentElement.style.height=cityH+'px';
+  mk('c-city',{type:'bar',data:{
+    labels:sorted.map(x=>x[0]),
+    datasets:[{label:'JOD',data:sorted.map(x=>+x[1].toFixed(0)),backgroundColor:C.purple,borderWidth:0,borderRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{
+      x:{beginAtZero:true,ticks:{color:C.tick,font:{family:'DM Mono',size:10}},grid:{color:C.grid}},
+      y:{ticks:{color:C.tick,font:{family:'DM Mono',size:10}},grid:{display:false}}
+    }}});
+
+  // FRT line
+  const sl=d.slice(0,60);
+  mk('c-frt',{type:'line',data:{
+    labels:sl.map((_,i)=>i+1),
+    datasets:[{label:'FRT (min)',data:sl.map(r=>+r.FRT_minutes.toFixed(1)),
+      borderColor:C.cyan,backgroundColor:'rgba(71,255,212,.08)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:baseScales('Order #','Minutes')}});
+
+  // AHT line
+  mk('c-aht',{type:'line',data:{
+    labels:sl.map((_,i)=>i+1),
+    datasets:[{label:'AHT (min)',data:sl.map(r=>+r.AHT_minutes.toFixed(1)),
+      borderColor:C.yellow,backgroundColor:'rgba(232,255,71,.08)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:baseScales('Order #','Minutes')}});
+
+  // Monthly bar
+  const mNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const mMap={};d.forEach(r=>{const m=new Date(r.Timestamp).getMonth();mMap[m]=(mMap[m]||0)+1;});
+  mk('c-monthly',{type:'bar',data:{
+    labels:mNames,
+    datasets:[{label:'Orders',data:mNames.map((_,i)=>mMap[i]||0),
+      backgroundColor:C.blue,borderWidth:0,borderRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:baseScales('Month','Orders')}});
+
+  // Location detail horizontal bar
+  const locMap={};d.forEach(r=>{locMap[r.Location_Detail]=(locMap[r.Location_Detail]||0)+1;});
+  const locSorted=Object.entries(locMap).sort((a,b)=>b[1]-a[1]);
+  const locH=Math.max(210,locSorted.length*36+60);
+  document.getElementById('c-location-wrap').style.height=locH+'px';
+  mk('c-location',{type:'bar',data:{
+    labels:locSorted.map(x=>x[0]),
+    datasets:[{label:'Orders',data:locSorted.map(x=>x[1]),backgroundColor:C.cyan,borderWidth:0,borderRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{
+      x:{beginAtZero:true,ticks:{color:C.tick,font:{family:'DM Mono',size:10}},grid:{color:C.grid}},
+      y:{ticks:{color:C.tick,font:{family:'DM Mono',size:10},maxTicksLimit:20},grid:{display:false}}
+    }}});
+
+  // Restaurant bar (top 15)
+  const restMap={};d.forEach(r=>{restMap[r.Restaurant_Name]=(restMap[r.Restaurant_Name]||0)+1;});
+  const restSorted=Object.entries(restMap).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const restH=Math.max(210,restSorted.length*36+60);
+  document.getElementById('c-restaurant-wrap').style.height=restH+'px';
+  mk('c-restaurant',{type:'bar',data:{
+    labels:restSorted.map(x=>x[0]),
+    datasets:[{label:'Orders',data:restSorted.map(x=>x[1]),backgroundColor:C.orange,borderWidth:0,borderRadius:3}]
+  },options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{
+      x:{beginAtZero:true,ticks:{color:C.tick,font:{family:'DM Mono',size:10}},grid:{color:C.grid}},
+      y:{ticks:{color:C.tick,font:{family:'DM Mono',size:10},maxTicksLimit:20},grid:{display:false}}
+    }}});
+}
+
+function renderInsights(){
+  const d=filteredData;if(!d.length)return;
+  const avgCsat=avg(d,'CSAT_Score');
+  const avgFrt=avg(d,'FRT_minutes');
+  const avgAht=avg(d,'AHT_minutes');
+  const fcrPct=d.filter(r=>r.FCR_Achieved==='Yes').length/d.length*100;
+  const dsatPct=d.filter(r=>r.DSAT_Flag===1).length/d.length*100;
+  const cityMap={};d.forEach(r=>{cityMap[r.City]=(cityMap[r.City]||0)+r.Order_Value_JOD;});
+  const topCity=Object.entries(cityMap).sort((a,b)=>b[1]-a[1])[0];
+
+  const ins=[];let n=1;
+  if(avgCsat>=4)ins.push({type:'strength',text:`CSAT averaging ${avgCsat.toFixed(2)}/5 signals strong service quality — a direct reflection of positive customer interactions.`,n:n++});
+  if(fcrPct>=70)ins.push({type:'strength',text:`First Contact Resolution rate of ${fcrPct.toFixed(1)}% means the majority of customers get their issue solved in a single interaction, reducing follow-up costs.`,n:n++});
+  if(avgAht<=20)ins.push({type:'strength',text:`Average Handling Time of ${avgAht.toFixed(1)} minutes reflects efficient agent operations that can be scaled to other channels.`,n:n++});
+  if(avgFrt>15)ins.push({type:'weakness',text:`Average FRT of ${avgFrt.toFixed(1)} minutes exceeds the recommended 15-minute threshold. Consider adding support staff during peak hours to reduce wait times.`,n:n++});
+  if(dsatPct>20)ins.push({type:'weakness',text:`DSAT rate of ${dsatPct.toFixed(1)}% is elevated. A root-cause review of low-rated interactions is recommended to identify recurring service gaps.`,n:n++});
+  if(avgCsat<3.5)ins.push({type:'weakness',text:`CSAT of ${avgCsat.toFixed(2)} is below the 3.5 target threshold. Customer feedback patterns need investigation to identify and address service gaps.`,n:n++});
+  if(topCity)ins.push({type:'opportunity',text:`${topCity[0]} leads in revenue at ${topCity[1].toFixed(0)} JOD. Expanding operations, marketing, and support capacity in this market could yield significant growth.`,n:n++});
+  if(fcrPct<60)ins.push({type:'opportunity',text:`Improving FCR from ${fcrPct.toFixed(1)}% to above 70% can simultaneously reduce repeat contacts, lower AHT, and improve overall CSAT scores.`,n:n++});
+  if(!ins.length)ins.push({type:'opportunity',text:'Your data looks balanced — load a larger dataset to surface specific trends and improvement opportunities.',n:1});
+
+  document.getElementById('insight-grid').innerHTML=ins.map(i=>
+    `<div class="insight-card ${i.type}"><div class="insight-type">${i.type==='strength'?'↑ Strength':i.type==='weakness'?'↓ Weakness':'→ Opportunity'}</div><div class="insight-text">${i.text}</div><div class="insight-num">${String(i.n).padStart(2,'0')}</div></div>`
+  ).join('');
+}
+
+function renderAll(){renderKPIs();renderCharts();renderInsights();}
+</script>
+</body>
+</html>
